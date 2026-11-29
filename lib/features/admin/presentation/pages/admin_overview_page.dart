@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../booking/domain/booking_order.dart';
+import '../admin_event_details_screen.dart';
 import '../admin_orders_summary_screen.dart';
 import '../admin_page.dart';
 import '../widgets/admin_widgets.dart';
@@ -72,7 +73,21 @@ class _AdminOverviewPageState
         !_openingNewOrders && data!['bookingsSnapshotBefore'] is String
         ? _showNewOrders
         : null,
+    onViewEventDetails: data!['funnelDate'] is String
+        ? _showEventDetails
+        : null,
   );
+
+  Future<void> _showEventDetails(AdminEventDetailKind kind) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AdminEventDetailsScreen(
+            repository: repository,
+            kind: kind,
+            date: data!['funnelDate'] as String,
+          ),
+        ),
+      );
 
   Future<void> _showNewOrders() async {
     if (_openingNewOrders) return;
@@ -164,12 +179,21 @@ class _OverviewTab extends StatelessWidget {
     required this.onViewOrders,
     required this.onViewClients,
     required this.onViewNewOrders,
+    required this.onViewEventDetails,
   });
 
   final Map<String, dynamic> overview;
   final VoidCallback onViewOrders;
   final VoidCallback? onViewClients;
   final VoidCallback? onViewNewOrders;
+
+  /// Null while the backend does not report which day the funnel covers.
+  final void Function(AdminEventDetailKind kind)? onViewEventDetails;
+
+  VoidCallback? _eventDetails(AdminEventDetailKind kind) {
+    final open = onViewEventDetails;
+    return open == null ? null : () => open(kind);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +238,10 @@ class _OverviewTab extends StatelessWidget {
               '全部订单' => onViewOrders,
               '客户端用户' => onViewClients,
               '今日新订单' => onViewNewOrders,
+              '昨日开始预约' => _eventDetails(AdminEventDetailKind.bookingStarted),
+              '昨日门店点击' => _eventDetails(
+                AdminEventDetailKind.salonDetailClick,
+              ),
               _ => null,
             },
             borderRadius: BorderRadius.circular(8),

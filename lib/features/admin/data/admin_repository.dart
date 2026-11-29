@@ -12,6 +12,19 @@ class AdminRepository {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// Every [name] funnel event on business day [date] (`yyyy-MM-dd`), newest
+  /// first, with the user, salon and service each row refers to.
+  Future<List<Map<String, dynamic>>> fetchAnalyticsEventDetails({
+    required String name,
+    required String date,
+  }) async {
+    final data = await _apiClient.requestAllPages(
+      '/admin/analytics/events',
+      queryParameters: {'name': name, 'date': date},
+    );
+    return data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
   Future<Map<String, dynamic>> fetchAd() async {
     final response = await _apiClient.request('/admin/ad');
     return Map<String, dynamic>.from(response.data as Map);
